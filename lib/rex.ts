@@ -44,6 +44,7 @@ export function windowNewArgs(request: SpawnRequest, focus: boolean): string[] {
 		request.label,
 		"--shell=none",
 		focus ? "--focus=true" : "--focus=false",
+		"--json", // left of `--`: flags after the separator go to the spawned command
 		"-c",
 		request.cwd,
 		"--",
@@ -112,7 +113,7 @@ export class RexAdapter implements MultiplexerAdapter {
 	}
 
 	async spawnPane(request: SpawnRequest): Promise<SpawnedPane> {
-		const stdout = await runRex(windowNewArgs(request, false).concat("--json"));
+		const stdout = await runRex(windowNewArgs(request, false));
 		return parseSpawnOutput(stdout);
 	}
 

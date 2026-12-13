@@ -18,6 +18,7 @@ describe("windowNewArgs", () => {
 			"1-api",
 			"--shell=none",
 			"--focus=false",
+			"--json",
 			"-c",
 			"/repo",
 			"--",
