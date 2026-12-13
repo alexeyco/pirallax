@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
+### Fixed
+
+- Subagent panes spawn again: `--json` is passed to `rex window new` before the
+  `--` separator, where it previously landed in the spawned command's arguments
+  and Rex answered with plain text instead of JSON.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
