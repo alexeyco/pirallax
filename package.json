@@ -1,0 +1,63 @@
+{
+  "name": "pirallax",
+  "version": "0.1.0",
+  "description": "Orchestrate Pi subagents across Rex tabs: scope evaluation, per-subagent models, session-file tracking, and steering",
+  "type": "module",
+  "license": "MIT",
+  "author": "Alexey Popov",
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "docs/spec/*.md",
+    "docs/*.md",
+    "extensions/*.ts",
+    "lib/*.ts"
+  ],
+  "scripts": {
+    "check": "npm run typecheck && npm run lint && npm test && npm run format:check && npm run spec:check",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write \"**/*.md\"",
+    "format:check": "prettier --check \"**/*.md\"",
+    "spec:check": "node scripts/spec-check.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alexeyco/pirallax.git"
+  },
+  "keywords": [
+    "pi-package",
+    "pi",
+    "coding-agent",
+    "rex",
+    "orchestration",
+    "subagents",
+    "multiplexer"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/*.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.8.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@types/node": "^26.6.11",
+    "oxlint": "^1.89.0",
+    "prettier": "^3.10.2",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
