@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-14
+
+### Added
+
+- Rex-gated `/px:start` and `/px:stop` commands and the `px` tool (start, wait,
+  steer, stop), registered only when Pi runs inside a Rex pane.
+- Scope evaluation against the five-criteria checklist before any subagent
+  spawns, with the decomposition plan confirmed through the interactive question
+  tool when one is loaded, or plain text otherwise.
+- Parallel subagents as interactive Pi tabs in the current Rex session, at most
+  four per run, each started with a pinned `--session` file and an optional
+  `--model` from the scoped-model list.
+- Live tracking through the pinned session files, steering amendments into
+  running panes, and per-subagent usage attribution with `appendUsage`.

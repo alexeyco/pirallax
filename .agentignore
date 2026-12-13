@@ -1,0 +1,5 @@
+# Directories an agent should not read or edit unless asked to.
+node_modules/
+dist/
+coverage/
+.git/

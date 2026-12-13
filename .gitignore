@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.pi/
+pirallax-test-home-*/
+*.log
+.DS_Store
+
+# This package uses package-lock.json.
+bun.lock
+bun.lockb
