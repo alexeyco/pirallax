@@ -28,6 +28,8 @@ export interface OrchestratorDeps {
 	tmpRoot?: string;
 	/** Milliseconds one wait call tracks before returning "still running". */
 	waitCapMs?: number;
+	/** Milliseconds between background tracking ticks while a run is active. */
+	watchTickMs?: number;
 }
 
 const WAIT_TICK_MS = 3000;
@@ -62,6 +64,36 @@ export default function (pi: ExtensionAPI, deps: OrchestratorDeps = {}): void {
 	const adapter = deps.adapter ?? new RexAdapter();
 	const store = deps.store ?? new RunStore();
 
+	// A run tracks itself: while agents run, a background tick settles finished ones — closing
+	// their panes — whether or not a wait call is in flight. Wait and the watcher share one
+	// tick, so a session file is never advanced twice at once.
+	let ticking: Promise<{ text: string; details: unknown }> | undefined;
+	const tick = (): Promise<{ text: string; details: unknown }> => {
+		ticking ??= trackOnce(pi, adapter, store).finally(() => {
+			ticking = undefined;
+		});
+		return ticking;
+	};
+	let watcher: ReturnType<typeof setInterval> | undefined;
+	const syncWatcher = (): void => {
+		const needed = store.runningAgents().length > 0;
+		if (needed && !watcher) {
+			watcher = setInterval(() => {
+				// Returning the promise keeps a fake clock (tests) awaiting the tick.
+				return tick()
+					.catch(() => {
+						// A failed tick surfaces in the next report; the watcher keeps ticking.
+					})
+					.finally(() => syncWatcher());
+			}, deps.watchTickMs ?? WAIT_TICK_MS);
+			// A pending timer must not hold the process open (tests, session end).
+			watcher.unref?.();
+		} else if (!needed && watcher) {
+			clearInterval(watcher);
+			watcher = undefined;
+		}
+	};
+
 	// /px:start hands the task to the session's own model with the orchestration
 	// instruction; the model evaluates, plans, confirms, and drives the px tool.
 	pi.registerCommand("px:start", {
@@ -89,6 +121,7 @@ export default function (pi: ExtensionAPI, deps: OrchestratorDeps = {}): void {
 			for (const agent of running) {
 				await stopAgent(adapter, store, agent);
 			}
+			syncWatcher();
 			await ctx.ui.notify(`Stopped ${running.length} subagent(s)`, "info");
 		},
 	});
@@ -121,10 +154,13 @@ export default function (pi: ExtensionAPI, deps: OrchestratorDeps = {}): void {
 		async execute(_toolCallId, params, signal, onUpdate): Promise<AgentToolResult<unknown>> {
 			const p = params as PxParams;
 			switch (p.op) {
-				case "start":
-					return startRun(pi, adapter, store, deps, p, onUpdate);
+				case "start": {
+					const result = await startRun(pi, adapter, store, deps, p, onUpdate);
+					if (!result.isError) syncWatcher();
+					return result;
+				}
 				case "wait":
-					return waitRun(pi, adapter, store, deps, signal, onUpdate);
+					return waitRun(pi, adapter, store, deps, signal, onUpdate, tick);
 				case "steer":
 					return steer(store, adapter, p);
 				case "stop": {
@@ -132,6 +168,7 @@ export default function (pi: ExtensionAPI, deps: OrchestratorDeps = {}): void {
 					for (const agent of running) {
 						await stopAgent(adapter, store, agent);
 					}
+					syncWatcher();
 					return text(`Stopped ${running.length} subagent(s).`);
 				}
 			}
@@ -211,10 +248,11 @@ async function waitRun(
 	deps: OrchestratorDeps,
 	signal: AbortSignal | undefined,
 	onUpdate?: AgentToolUpdateCallback,
+	tick: () => Promise<{ text: string; details: unknown }> = () => trackOnce(pi, adapter, store),
 ): Promise<AgentToolResult<unknown>> {
 	const deadline = Date.now() + (deps.waitCapMs ?? 10 * 60 * 1000);
 	for (;;) {
-		const report = await trackOnce(pi, adapter, store);
+		const report = await tick();
 		const stillRunning = store.runningAgents().length;
 		onUpdate?.({ content: [{ type: "text", text: report.text }], details: report.details });
 		if (stillRunning === 0) return { content: [{ type: "text", text: report.text }], details: report.details };
@@ -283,6 +321,12 @@ async function trackOnce(
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
 			store.patchAgent(agent.id, { status: "error", error: message });
+			// A broken agent's pane is not needed either: settle it like a finished one.
+			try {
+				await adapter.closePane(agent.pane);
+			} catch {
+				// A pane that lost its window id or died with its process cannot be closed.
+			}
 			lines.push(`${agent.id}: error — ${message}`);
 		}
 	}

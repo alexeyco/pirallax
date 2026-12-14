@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { MAX_AGENTS, subagentPrompt } from "../lib/instruction.ts";
 import type { MultiplexerAdapter, SpawnRequest, SpawnedPane } from "../lib/rex.ts";
@@ -218,6 +218,29 @@ describe("px tool: wait", () => {
 		expect(closed).toEqual(["w-1"]);
 	});
 
+	it("closes a finished pane on its own, before any wait call", async () => {
+		const store = new RunStore();
+		const { adapter, spawns, closed } = stubAdapter();
+		const pi = load("b-1", { store, adapter, tmpRoot: tmp(), watchTickMs: 20 });
+		await pi.tool!.execute(
+			"c",
+			{ op: "start", task: "t", confirm: true, agents: [{ label: "api", task: "fix api" }] },
+			undefined,
+		);
+		const sessionFile = sessionCommand(spawns[0]!, "--session")!;
+		writeFileSync(
+			sessionFile,
+			`{"type":"session","version":3,"id":"s","cwd":"/"}\n` +
+				`{"type":"message","id":"a","message":{"role":"assistant","content":[{"type":"text","text":"fixed api"}],"stopReason":"stop"}}\n`,
+		);
+
+		await vi.waitFor(() => expect(closed).toEqual(["w-1"]), { timeout: 5_000 });
+		expect(store.agent("1-api")!.status).toBe("done");
+		// The watcher stops once nothing runs: later ticks change nothing.
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(closed).toEqual(["w-1"]);
+	});
+
 	it("reports still-running when the cap passes", async () => {
 		const store = new RunStore();
 		const { adapter, spawns } = stubAdapter();
@@ -231,6 +254,23 @@ describe("px tool: wait", () => {
 		writeFileSync(sessionFile, `{"type":"session","version":3,"id":"s","cwd":"/"}\n`);
 		const result = await pi.tool!.execute("c", { op: "wait" }, undefined);
 		expect(result.content[0].text).toContain("Still 1 running");
+	});
+
+	it("closes the pane of an errored agent", async () => {
+		const store = new RunStore();
+		const { adapter, closed } = stubAdapter();
+		const pi = load("b-1", { store, adapter, tmpRoot: tmp(), watchTickMs: 20 });
+		await pi.tool!.execute(
+			"c",
+			{ op: "start", task: "t", confirm: true, agents: [{ label: "api", task: "fix api" }] },
+			undefined,
+		);
+		// No session file: the read fails, the subagent settles as errored, and its
+		// pane is not needed either.
+		const result = await pi.tool!.execute("c", { op: "wait" }, undefined);
+		expect(result.content[0].text).toContain("1-api: error");
+		expect(store.agent("1-api")!.status).toBe("error");
+		expect(closed).toEqual(["w-1"]);
 	});
 });
 

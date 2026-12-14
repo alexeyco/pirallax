@@ -47,7 +47,8 @@ which one is installed; `pi remove <source>` removes it.
   `--model`; without a fit, the subagent inherits the session default.
 - **Session-file tracking** — every subagent starts with a pinned `--session`
   file. The orchestrator reads the JSONL live, streams progress, and settles a
-  subagent when its final assistant message closes the run.
+  subagent the moment its final assistant message closes the run — on its own
+  background tick, so the tab closes without waiting for a `wait` call.
 - **Steering** — amendments typed into a running subagent's tab through
   `rex send`, without stopping it.
 - **`/px:stop`** — after a confirmation, aborts every running subagent (ctrl+c)
