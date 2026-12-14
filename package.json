@@ -1,6 +1,6 @@
 {
   "name": "pirallax",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Orchestrate Pi subagents across Rex tabs: scope evaluation, per-subagent models, session-file tracking, and steering",
   "type": "module",
   "license": "MIT",

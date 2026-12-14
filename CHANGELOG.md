@@ -8,6 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-14
+
+### Changed
+
+- A run tracks itself: while it is active, a background tick settles subagents
+  on its own, so a finished subagent's pane closes the moment its final message
+  lands instead of waiting for the next `wait` call. An errored subagent's pane
+  closes too.
+
 ## [0.1.1] - 2026-12-14
 
 ### Fixed

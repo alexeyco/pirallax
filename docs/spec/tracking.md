@@ -13,6 +13,11 @@ ones, attribute their usage, and let amendments reach a running pane.
   `stop`; anything else leaves it running.
 - Settling a subagent closes its window, records its usage with `appendUsage`
   under the kind `subagent`, and keeps its final text.
+- Tracking ticks on its own while a run is active: a subagent settles — and its
+  window closes — as soon as its session file shows the final message, whether
+  or not a `wait` call is in flight. Wait and the background tick share one read
+  of a session file; the tracking stops once nothing runs.
+- An errored subagent's window closes too, with the failure text kept.
 - One `wait` call tracks for up to ten minutes and then returns with the running
   count; the model calls `wait` again.
 - Steering types the amendment text into the pane and presses enter; only
@@ -57,6 +62,22 @@ A single `wait` call SHALL stop tracking at its cap even while agents run.
 - **GIVEN** a running subagent and a wait cap of zero
 - **WHEN** `wait` runs
 - **THEN** the result says how many are still running and to call `wait` again
+
+### Settle without waiting
+
+A run SHALL track itself while it is active, without waiting for a `wait` call.
+
+#### Background settle
+
+- **GIVEN** an active run whose subagent's session file ends with the final
+  assistant message
+- **WHEN** the background tick runs, with no `wait` call in flight
+- **THEN** the subagent settles as done and its window closes
+
+#### Watcher stops with the run
+
+- **WHEN** the last running subagent settles
+- **THEN** the background tracking stops until a new run starts
 
 ### Attribute usage
 
@@ -103,3 +124,9 @@ touching the others.
 - **WHEN** `wait` runs
 - **THEN** that subagent settles as errored with the failure text, and every
   other running subagent is still advanced
+
+#### Errored pane
+
+- **GIVEN** a subagent that settled as errored
+- **WHEN** it settles
+- **THEN** its window closes, and the failure text stays in the report
