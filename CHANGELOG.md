@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-27
+
+### Changed
+
+- Updated development dependencies to Pi coding agent 1.11.0, oxlint 1.99.0, and
+  TypeScript 7.1.2.
+
 ## [0.1.2] - 2026-12-14
 
 ### Changed
